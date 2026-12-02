@@ -98,6 +98,16 @@ def handle_playing_now(listen):
             listen_timeout = additional_info['duration']
         elif 'duration_ms' in additional_info:
             listen_timeout = additional_info['duration_ms'] // 1000
+        # expire when the track ends rather than a full track length after the submission
+        if listen_timeout is not None:
+            if 'duration_played' in additional_info:
+                played = int(additional_info['duration_played'])
+            elif 'duration_played_ms' in additional_info:
+                played = int(additional_info['duration_played_ms']) // 1000
+            else:
+                played = 0
+            if 0 < played < listen_timeout:
+                listen_timeout -= played
     if listen_timeout is None:
         listen_timeout = current_app.config['PLAYING_NOW_MAX_DURATION']
     redis_connection._redis.put_playing_now(listen['user_id'], listen, listen_timeout)

@@ -482,6 +482,28 @@ class APITestCase(ListenAPIIntegrationTestCase):
                                                 user_name=self.user['musicbrainz_id']))
         self.assertEqual(r.json['payload']['count'], 0)
 
+    def test_playing_now_expires_when_track_ends(self):
+        """ Test that playing now listens with duration_played expire at the end of the track
+        """
+        with open(self.path_to_data_file('playing_now_with_duration.json'), 'r') as f:
+            payload = json.load(f)
+        additional_info = payload['payload'][0]['track_metadata']['additional_info']
+        additional_info['duration'] = 10
+        additional_info['duration_played'] = 9
+        response = self.send_data(payload)
+        self.assert200(response)
+
+        r = self.client.get(self.custom_url_for('api_v1.get_playing_now',
+                                                user_name=self.user['musicbrainz_id']))
+        self.assertEqual(r.json['payload']['count'], 1)
+
+        time.sleep(1.1)
+
+        # 1 second of the track was left, so it should have expired by now
+        r = self.client.get(self.custom_url_for('api_v1.get_playing_now',
+                                                user_name=self.user['musicbrainz_id']))
+        self.assertEqual(r.json['payload']['count'], 0)
+
     def test_playing_now_with_ts(self):
         """ Test for invalid submission of listen_type 'playing_now' which contains
             timestamp 'listened_at'

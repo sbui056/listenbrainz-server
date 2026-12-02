@@ -236,6 +236,9 @@ class SpotifyImporter(ListensImporter):
                         self.convert_spotify_current_play_to_listen,
                         [currently_playing_item]
                     )
+                    progress_ms = currently_playing.get('progress_ms')
+                    if now_playing_listen and progress_ms:
+                        now_playing_listen['track_metadata']['additional_info']['duration_played_ms'] = progress_ms
                     if now_playing_listen:
                         self.submit_listens_to_listenbrainz(user, [now_playing_listen], listen_type=LISTEN_TYPE_PLAYING_NOW)
 
